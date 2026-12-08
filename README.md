@@ -70,6 +70,33 @@ Each day below represents one focused learning session. A session is complete
 when its code, tests, and short review are done. The order can change when a
 session exposes a prerequisite.
 
+## First usable version
+
+The first version will be a locally runnable website that shows predictions
+for upcoming fixtures from a maintained CSV file. It will display home/draw/away
+probabilities, expected goals, likely scorelines, the data cutoff, and measured
+historical performance. Automatic fixture updates and a live external API are
+outside this first version.
+
+Estimated focused work is about **24–36 hours**, with the largest uncertainty
+being historical data preparation and the connection between the C++ model and
+the web page.
+
+| Work block | Deliverable | Estimate |
+| --- | --- | ---: |
+| Historical data preparation | A documented season dataset with chronological cutoffs and data-quality checks | 4–6 h |
+| Backtesting | Date-ordered holdout evaluation with log loss and Brier score | 4–6 h |
+| Baseline review | Compare the Poisson model with a simple reference and correct issues revealed by evaluation | 3–5 h |
+| Prediction interface | A small C++ prediction entry point and a local web page showing selected fixtures | 6–9 h |
+| Integration and tests | End-to-end fixture-to-prediction checks, invalid-input handling, and repeatable local run steps | 4–6 h |
+| GitHub presentation | README cleanup, repository description/topics, architecture diagram, and a real site screenshot | 2–4 h |
+
+The estimates are for focused development time and do not include waiting for
+user input, provider access, or long data cleanup. If we add automatic fixture
+updates to the first version, estimate another **5–10 hours** after choosing a
+provider and checking its terms. A model that beats a reference is an evaluation
+result, not a guaranteed outcome.
+
 ### Completed sessions
 
 1. **C++ core and league table** — Match, Team, League, validation, statistics,
@@ -103,7 +130,8 @@ session exposes a prerequisite.
     log loss and Brier score against a simple baseline.
 14. **Prediction website** — build a web interface for selecting upcoming
     matches and displaying home/draw/away probabilities, expected goals,
-    likely scorelines, and the data cutoff used for each prediction.
+    likely scorelines, the data cutoff, and backtesting results. The first
+    version reads a maintained local fixture file.
 15. **External data API** — investigate provider terms and data shape, then add
     an optional importer for upcoming fixtures and current results.
 
