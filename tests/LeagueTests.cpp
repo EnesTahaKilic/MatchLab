@@ -1,12 +1,15 @@
 #include "League.h"
 #include "Match.h"
 #include "CsvMatchReader.h"
+#include "GoalExpectationModel.h"
+#include "PoissonOutcomeModel.h"
 
 #include <sstream>
 #include <stdexcept>
 #include <string>
 #include <fstream>
 #include <set>
+#include <cmath>
 
 namespace {
 
@@ -412,6 +415,97 @@ void historicalSampleImportsAllRowsWithoutInventingAvailability() {
     }
 }
 
+void goalExpectationModelUsesOnlyPriorAvailableResults() {
+    League league;
+    league.addTeam("Home");
+    league.addTeam("Away");
+    league.addTeam("Other");
+    league.addMatches({
+        Match("Home", "Away", 2, 1, 10, 20),
+        Match("Away", "Home", 0, 3, 30, 40),
+        Match("Home", "Other", 8, 0, 50, 200)
+    });
+
+    const ExpectedGoals prediction = GoalExpectationModel::predict(league, "Home", "Away", 100);
+    require(std::abs(prediction.home - (49.0 / 36.0)) < 0.000001,
+            "Home expected goals should use smoothed home attack and away defense");
+    require(std::abs(prediction.away - (121.0 / 72.0)) < 0.000001,
+            "Away expected goals should use smoothed away attack and home defense");
+
+    League withoutFutureResult;
+    withoutFutureResult.addTeam("Home");
+    withoutFutureResult.addTeam("Away");
+    withoutFutureResult.addTeam("Other");
+    withoutFutureResult.addMatches({
+        Match("Home", "Away", 2, 1, 10, 20),
+        Match("Away", "Home", 0, 3, 30, 40)
+    });
+    const ExpectedGoals baseline =
+        GoalExpectationModel::predict(withoutFutureResult, "Home", "Away", 100);
+
+    require(std::abs(prediction.home - baseline.home) < 0.000001 &&
+                std::abs(prediction.away - baseline.away) < 0.000001,
+            "A result that becomes available later must not change an earlier prediction");
+}
+
+void goalExpectationModelValidatesItsInputs() {
+    League league;
+    league.addTeam("Home");
+    league.addTeam("Away");
+
+    bool missingHistoryRejected = false;
+    try {
+        GoalExpectationModel::predict(league, "Home", "Away", 100);
+    } catch (const std::invalid_argument&) {
+        missingHistoryRejected = true;
+    }
+    require(missingHistoryRejected, "Goal model should require available historical results");
+
+    bool sameTeamRejected = false;
+    try {
+        GoalExpectationModel::predict(league, "Home", "Home", 100);
+    } catch (const std::invalid_argument&) {
+        sameTeamRejected = true;
+    }
+    require(sameTeamRejected, "Goal model should reject a team playing itself");
+}
+
+void poissonModelProducesNormalizedOutcomesAndScorelines() {
+    const OutcomeProbabilities outcomes = PoissonOutcomeModel::predict({1.5, 1.0});
+    const double total = outcomes.homeWin + outcomes.draw + outcomes.awayWin;
+
+    require(std::abs(total - 1.0) < 0.000001,
+            "Home, draw, and away probabilities should sum to one");
+    require(outcomes.homeWin > 0.0 && outcomes.draw > 0.0 && outcomes.awayWin > 0.0,
+            "Poisson model should assign probability to every match outcome");
+    require(outcomes.likelyScorelines.size() == 3,
+            "Poisson model should return the requested number of likely scorelines");
+    require(outcomes.likelyScorelines[0].probability >= outcomes.likelyScorelines[1].probability &&
+                outcomes.likelyScorelines[1].probability >= outcomes.likelyScorelines[2].probability,
+            "Likely scorelines should be ordered by probability");
+}
+
+void poissonModelRejectsInvalidExpectedGoals() {
+    const ExpectedGoals invalidValues[] = {{-1.0, 1.0}, {1.0, 21.0}};
+    for (const ExpectedGoals& expectedGoals : invalidValues) {
+        bool rejected = false;
+        try {
+            PoissonOutcomeModel::predict(expectedGoals);
+        } catch (const std::invalid_argument&) {
+            rejected = true;
+        }
+        require(rejected, "Poisson model should reject invalid expected goals");
+    }
+
+    bool zeroScorelinesRejected = false;
+    try {
+        PoissonOutcomeModel::predict({1.0, 1.0}, 0);
+    } catch (const std::invalid_argument&) {
+        zeroScorelinesRejected = true;
+    }
+    require(zeroScorelinesRejected, "Poisson model should require at least one scoreline");
+}
+
 void csvReaderRejectsMalformedInput() {
     std::istringstream badHeader("home,away,score\n");
     bool headerRejected = false;
@@ -457,4 +551,8 @@ int main() {
     recentFormUsesChronologicalAvailableResults();
     recentFormRejectsInvalidQueries();
     historicalSampleImportsAllRowsWithoutInventingAvailability();
+    goalExpectationModelUsesOnlyPriorAvailableResults();
+    goalExpectationModelValidatesItsInputs();
+    poissonModelProducesNormalizedOutcomesAndScorelines();
+    poissonModelRejectsInvalidExpectedGoals();
 }

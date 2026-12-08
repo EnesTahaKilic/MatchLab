@@ -14,6 +14,8 @@ add_library(matchlab_core
     src/Team.cpp
     src/League.cpp
     src/CsvMatchReader.cpp
+    src/GoalExpectationModel.cpp
+    src/PoissonOutcomeModel.cpp
 )
 
 target_include_directories(matchlab_core PUBLIC include)

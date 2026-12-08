@@ -10,6 +10,7 @@ teams, and calculating league standings.
 - League standings sorted by points, goal difference, goals scored, then name
 - Automated tests for standings and invalid match handling
 - CSV import for completed match results
+- Time-aware expected-goals baseline with shrinkage toward league averages
 
 ## Technologies
 
@@ -90,13 +91,14 @@ session exposes a prerequisite.
 10. **Historical CSV sample** — ten Premier League 2024/25 results were imported
     and checked. Source kickoff times are converted from Europe/London to Unix
     seconds; unknown result availability remains `0`.
+11. **Baseline expected goals** — home and away goal expectations use venue-
+    specific scoring and conceding rates, a five-match prior, and only results
+    available by the prediction timestamp.
+12. **Outcome probabilities** — independent Poisson goal distributions produce
+    home-win, draw, away-win, and most-likely-scoreline probabilities.
 
 ### Upcoming sessions
 
-11. **Baseline goal model** — calculate home and away expected goals from past
-    data, with no information after the prediction time included.
-12. **Outcome probabilities** — derive home win, draw, and away win estimates
-    from a simple statistical model and verify probabilities sum to one.
 13. **Chronological evaluation** — split historical matches by time and report
     log loss and Brier score against a simple baseline.
 14. **Prediction interface** — let a user select a fixture and show probabilities,
@@ -114,6 +116,34 @@ dedicated to the public domain under [CC0-1.0](https://github.com/openfootball/f
 The source gives local kickoff date and time but no result publication time, so
 the sample keeps `result_available_time` at `0`. Time-filtered analytics omit
 those rows until a reliable availability time is supplied.
+
+The baseline predicts expected goals by multiplying the league's home or away
+goal average by the relevant team attack and opponent defense strengths. Each
+strength blends team rates with five league-average matches, which keeps small
+samples closer to the league baseline. The sample dataset's unknown result
+availability means the model tests use explicitly timed fixture data until
+reliable result availability is available for the historical season.
+
+The outcome model treats home and away goals as independent Poisson variables.
+It calculates score probabilities over a range that covers the expected-goal
+rate plus a wide tail, then sums those scores into home-win, draw, and away-win
+probabilities. It also returns the most likely individual scorelines.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    CSV[Historical CSV] --> Reader[CsvMatchReader]
+    Reader --> Matches[Match records]
+    Matches --> League[League]
+    League --> Filter[Results available by prediction time]
+    Filter --> Form[Standings and recent form]
+    Form --> Goals[GoalExpectationModel]
+    Goals --> Expected[Home and away expected goals]
+    Expected --> Poisson[PoissonOutcomeModel]
+    Poisson --> Output[Outcome probabilities and likely scorelines]
+    Output --> Evaluation[Chronological evaluation]
+```
 
 ## Goals
 
