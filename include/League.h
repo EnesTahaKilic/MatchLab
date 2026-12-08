@@ -8,6 +8,23 @@
 #include <vector>
 #include <cstdint>
 
+enum class MatchOutcome {
+    Win,
+    Draw,
+    Loss
+};
+
+struct TeamForm {
+    std::vector<MatchOutcome> results;
+    int played = 0;
+    int wins = 0;
+    int draws = 0;
+    int losses = 0;
+    int points = 0;
+    int goalsFor = 0;
+    int goalsAgainst = 0;
+};
+
 class League {
 private:
     std::vector<Team> teams;
@@ -33,6 +50,9 @@ public:
     std::vector<Match> getMatches() const;
     std::vector<Team> getStandings() const;
     std::vector<Team> getStandings(std::int64_t asOfTime) const;
+    TeamForm getRecentForm(const std::string& teamName,
+                           std::size_t matchLimit,
+                           std::int64_t asOfTime) const;
     void displayStandings() const;
 };
 

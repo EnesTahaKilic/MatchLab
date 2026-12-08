@@ -85,11 +85,11 @@ session exposes a prerequisite.
    unknown and excluded from historical standings.
 8. **Home and away statistics** — team totals now preserve match venue and
    remain correct in both current and time-filtered standings.
+9. **Recent form** — form includes only results available by the query time,
+   returns outcomes oldest to newest, and keeps all matches tied at its cutoff.
 
 ### Upcoming sessions
 
-9. **Recent form** — calculate a defined recent-match window in chronological
-   order and test matches tied at the cutoff.
 10. **Historical CSV dataset** — select a consistent source format, import a
     small real dataset, and check row counts and data quality.
 11. **Baseline goal model** — calculate home and away expected goals from past

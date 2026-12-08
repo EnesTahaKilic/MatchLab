@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <iostream>
 #include <stdexcept>
+#include <tuple>
 
 namespace {
 
@@ -156,6 +157,76 @@ std::vector<Team> League::getStandings(std::int64_t asOfTime) const {
 
     sortStandings(standings);
     return standings;
+}
+
+TeamForm League::getRecentForm(const std::string& teamName,
+                               std::size_t matchLimit,
+                               std::int64_t asOfTime) const {
+    if (asOfTime < 0) {
+        throw std::invalid_argument("Form timestamp cannot be negative");
+    }
+    if (matchLimit == 0) {
+        throw std::invalid_argument("Recent match limit must be greater than zero");
+    }
+    const auto team = std::find_if(teams.begin(), teams.end(), [&teamName](const Team& candidate) {
+        return candidate.getName() == teamName;
+    });
+    if (team == teams.end()) {
+        throw std::invalid_argument("Team not found");
+    }
+
+    std::vector<const Match*> recentMatches;
+    for (const Match& match : matches) {
+        const bool involvesTeam = match.getHomeTeam() == teamName || match.getAwayTeam() == teamName;
+        const std::int64_t availableAt = match.getResultAvailableTime();
+        if (involvesTeam && availableAt > 0 && availableAt <= asOfTime) {
+            recentMatches.push_back(&match);
+        }
+    }
+
+    std::sort(recentMatches.begin(), recentMatches.end(), [](const Match* left, const Match* right) {
+        return std::make_tuple(left->getResultAvailableTime(), left->getKickoffTime(),
+                               left->getHomeTeam(), left->getAwayTeam()) <
+               std::make_tuple(right->getResultAvailableTime(), right->getKickoffTime(),
+                               right->getHomeTeam(), right->getAwayTeam());
+    });
+
+    if (recentMatches.size() > matchLimit) {
+        const std::size_t firstIncluded = recentMatches.size() - matchLimit;
+        const std::int64_t cutoff = recentMatches[firstIncluded]->getResultAvailableTime();
+        std::size_t extendedStart = firstIncluded;
+        while (extendedStart > 0 &&
+               recentMatches[extendedStart - 1]->getResultAvailableTime() == cutoff) {
+            --extendedStart;
+        }
+        recentMatches.erase(recentMatches.begin(), recentMatches.begin() + extendedStart);
+    }
+
+    TeamForm form;
+    form.results.reserve(recentMatches.size());
+    for (const Match* match : recentMatches) {
+        const bool isHome = match->getHomeTeam() == teamName;
+        const int scored = isHome ? match->getHomeGoals() : match->getAwayGoals();
+        const int conceded = isHome ? match->getAwayGoals() : match->getHomeGoals();
+        form.goalsFor += scored;
+        form.goalsAgainst += conceded;
+        ++form.played;
+
+        if (scored > conceded) {
+            form.results.push_back(MatchOutcome::Win);
+            ++form.wins;
+            form.points += 3;
+        } else if (scored == conceded) {
+            form.results.push_back(MatchOutcome::Draw);
+            ++form.draws;
+            ++form.points;
+        } else {
+            form.results.push_back(MatchOutcome::Loss);
+            ++form.losses;
+        }
+    }
+
+    return form;
 }
 
 void League::displayStandings() const {

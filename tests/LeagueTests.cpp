@@ -326,6 +326,61 @@ void leagueTracksHomeAndAwayPerformanceSeparately() {
             "Historical standings should also preserve venue-specific counts");
 }
 
+void recentFormUsesChronologicalAvailableResults() {
+    League league;
+    league.addTeam("Home");
+    league.addTeam("Away");
+    league.addTeam("Other");
+
+    const std::vector<Match> matches = {
+        Match("Home", "Away", 0, 1, 250, 300),
+        Match("Home", "Away", 2, 0, 50, 100),
+        Match("Other", "Home", 0, 1, 150, 200),
+        Match("Away", "Home", 1, 1, 260, 300),
+        Match("Home", "Other", 3, 0, 350, 400),
+        Match("Other", "Home", 4, 0, 450, 500),
+        Match("Home", "Other", 9, 0)
+    };
+    league.addMatches(matches);
+
+    const TeamForm form = league.getRecentForm("Home", 2, 400);
+    require(form.played == 3,
+            "Recent form should extend past the requested limit when results tie at the cutoff");
+    require(form.wins == 1 && form.draws == 1 && form.losses == 1,
+            "Recent form should classify outcomes from the team's perspective");
+    require(form.points == 4, "Recent form should total three points per win and one per draw");
+    require(form.goalsFor == 4 && form.goalsAgainst == 2,
+            "Recent form should total goals from the team's perspective");
+    require(form.results[0] == MatchOutcome::Loss && form.results[1] == MatchOutcome::Draw &&
+                form.results[2] == MatchOutcome::Win,
+            "Recent form results should be returned from oldest to newest");
+
+    const TeamForm beforeLastResult = league.getRecentForm("Home", 2, 350);
+    require(beforeLastResult.played == 2,
+            "Recent form should exclude results that were not yet available");
+}
+
+void recentFormRejectsInvalidQueries() {
+    League league;
+    league.addTeam("Home");
+
+    bool zeroLimitRejected = false;
+    try {
+        league.getRecentForm("Home", 0, 100);
+    } catch (const std::invalid_argument&) {
+        zeroLimitRejected = true;
+    }
+    require(zeroLimitRejected, "Recent form should reject a zero match limit");
+
+    bool unknownTeamRejected = false;
+    try {
+        league.getRecentForm("Unknown", 3, 100);
+    } catch (const std::invalid_argument&) {
+        unknownTeamRejected = true;
+    }
+    require(unknownTeamRejected, "Recent form should reject an unknown team");
+}
+
 void csvReaderRejectsMalformedInput() {
     std::istringstream badHeader("home,away,score\n");
     bool headerRejected = false;
@@ -368,4 +423,6 @@ int main() {
     standingsUseOnlyResultsAvailableByTimestamp();
     standingsRejectNegativeTimestamp();
     leagueTracksHomeAndAwayPerformanceSeparately();
+    recentFormUsesChronologicalAvailableResults();
+    recentFormRejectsInvalidQueries();
 }
