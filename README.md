@@ -101,10 +101,11 @@ session exposes a prerequisite.
 
 13. **Chronological evaluation** — split historical matches by time and report
     log loss and Brier score against a simple baseline.
-14. **Prediction interface** — let a user select a fixture and show probabilities,
-    expected goals, and a brief explanation of available data.
+14. **Prediction website** — build a web interface for selecting upcoming
+    matches and displaying home/draw/away probabilities, expected goals,
+    likely scorelines, and the data cutoff used for each prediction.
 15. **External data API** — investigate provider terms and data shape, then add
-    an optional importer without coupling the core model to one service.
+    an optional importer for upcoming fixtures and current results.
 
 At the start of a session, review the day's goal and concepts. At the end, run
 the tests, summarize the design decisions, and commit a few related completed
