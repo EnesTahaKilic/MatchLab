@@ -6,6 +6,7 @@
 #include <stdexcept>
 #include <string>
 #include <fstream>
+#include <set>
 
 namespace {
 
@@ -381,6 +382,36 @@ void recentFormRejectsInvalidQueries() {
     require(unknownTeamRejected, "Recent form should reject an unknown team");
 }
 
+void historicalSampleImportsAllRowsWithoutInventingAvailability() {
+    const std::string path = std::string(MATCHLAB_SOURCE_DIR) + "/data/epl_2024-25_sample.csv";
+    std::ifstream csv(path);
+    require(static_cast<bool>(csv), "Historical CSV sample should be available");
+
+    const auto matches = CsvMatchReader::read(csv);
+    require(matches.size() == 10, "Historical sample should contain ten source matches");
+
+    League league;
+    std::set<std::string> teamNames;
+    for (const Match& match : matches) {
+        teamNames.insert(match.getHomeTeam());
+        teamNames.insert(match.getAwayTeam());
+        require(match.getKickoffTime() > 0, "Historical sample should include kickoff timestamps");
+        require(match.getResultAvailableTime() == 0,
+                "Historical sample should not invent result availability timestamps");
+    }
+    for (const std::string& teamName : teamNames) {
+        league.addTeam(teamName);
+    }
+    league.addMatches(matches);
+
+    require(league.getMatches().size() == 10, "League should import every historical sample row");
+    const auto timeAwareStandings = league.getStandings(2000000000);
+    for (const Team& team : timeAwareStandings) {
+        require(team.getPlayed() == 0,
+                "Unknown result availability should exclude sample rows from historical standings");
+    }
+}
+
 void csvReaderRejectsMalformedInput() {
     std::istringstream badHeader("home,away,score\n");
     bool headerRejected = false;
@@ -425,4 +456,5 @@ int main() {
     leagueTracksHomeAndAwayPerformanceSeparately();
     recentFormUsesChronologicalAvailableResults();
     recentFormRejectsInvalidQueries();
+    historicalSampleImportsAllRowsWithoutInventingAvailability();
 }

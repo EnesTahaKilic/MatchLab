@@ -87,11 +87,12 @@ session exposes a prerequisite.
    remain correct in both current and time-filtered standings.
 9. **Recent form** — form includes only results available by the query time,
    returns outcomes oldest to newest, and keeps all matches tied at its cutoff.
+10. **Historical CSV sample** — ten Premier League 2024/25 results were imported
+    and checked. Source kickoff times are converted from Europe/London to Unix
+    seconds; unknown result availability remains `0`.
 
 ### Upcoming sessions
 
-10. **Historical CSV dataset** — select a consistent source format, import a
-    small real dataset, and check row counts and data quality.
 11. **Baseline goal model** — calculate home and away expected goals from past
     data, with no information after the prediction time included.
 12. **Outcome probabilities** — derive home win, draw, and away win estimates
@@ -106,6 +107,13 @@ session exposes a prerequisite.
 At the start of a session, review the day's goal and concepts. At the end, run
 the tests, summarize the design decisions, and commit a few related completed
 sessions together when they form a coherent change.
+
+The real historical sample in `data/epl_2024-25_sample.csv` comes from
+[OpenFootball's Premier League 2024/25 data](https://github.com/openfootball/football.json/blob/master/2024-25/en.1.json),
+dedicated to the public domain under [CC0-1.0](https://github.com/openfootball/football.json/blob/master/LICENSE.md).
+The source gives local kickoff date and time but no result publication time, so
+the sample keeps `result_available_time` at `0`. Time-filtered analytics omit
+those rows until a reliable availability time is supplied.
 
 ## Goals
 
