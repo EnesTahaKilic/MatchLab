@@ -23,9 +23,10 @@ function formatDate(iso) {
 
 function renderTeams() {
   for (const selector of [$('#home-team'), $('#away-team')]) {
-    selector.replaceChildren(...state.teams.map((team) => new Option(team, team)));
+    selector.replaceChildren(new Option('Takım seç', ''), ...state.teams.map((team) => new Option(team, team)));
+    selector.disabled = state.teams.length === 0;
   }
-  if (state.teams.length > 1) $('#away-team').selectedIndex = 1;
+  if (state.teams.length > 1) $('#away-team').selectedIndex = 2;
 }
 
 function renderFixtures() {

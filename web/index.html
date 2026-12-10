@@ -47,10 +47,15 @@
             <div><p class="eyebrow">MAÇ MERKEZİ</p><h2>Fikstür seç</h2></div>
             <span class="fixture-count" id="fixture-count">0 maç</span>
           </div>
+          <div class="fixture-help">
+            <strong>Önce tahmin edeceğin maçı ekle</strong>
+            <p>Ev sahibi ve deplasmanı seç, gelecekteki başlama saatini gir. Ekle deyince tahmin otomatik hesaplanır.</p>
+            <span>TAKIM İSTATİSTİKLERİ · PREMIER LEAGUE 2024/25</span>
+          </div>
           <form id="fixture-form" class="fixture-form">
-            <label>Ev sahibi<select id="home-team" required></select></label>
+            <label>Ev sahibi<select id="home-team" required disabled><option value="">Takımlar yükleniyor…</option></select></label>
             <div class="versus">VS</div>
-            <label>Deplasman<select id="away-team" required></select></label>
+            <label>Deplasman<select id="away-team" required disabled><option value="">Takımlar yükleniyor…</option></select></label>
             <label>Başlama zamanı <span class="field-hint">Türkiye saati</span><input id="kickoff" type="datetime-local" required></label>
             <button class="button button-primary" type="submit"><span>＋</span> Fikstüre ekle</button>
           </form>
