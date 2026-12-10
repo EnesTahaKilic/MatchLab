@@ -5,6 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#071a17">
   <title>MatchLab | Maç tahminleri</title>
+  <script>
+    if (window.location.protocol === 'file:') {
+      window.addEventListener('DOMContentLoaded', () => {
+        document.body.innerHTML = `
+          <main style="max-width:680px;margin:12vh auto;padding:32px;font:16px system-ui;color:#18322a">
+            <p style="color:#66806f;font-size:12px;letter-spacing:.12em">MATCHLAB · YEREL UYGULAMA</p>
+            <h1 style="font-size:32px">Site sunucusunu başlat</h1>
+            <p>Bu HTML dosyası doğrudan açılmış. Takım listesi ve tahminler için MatchLab sunucusu gerekir.</p>
+            <p>Proje klasöründe Terminal açıp şu komutu çalıştır:</p>
+            <pre style="padding:16px;background:#10241f;color:#eaf3e8;border-radius:8px">python3 scripts/serve_matchlab.py</pre>
+            <p>Sunucu sayfayı tarayıcıda otomatik açar.</p>
+          </main>`;
+      });
+    }
+  </script>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>

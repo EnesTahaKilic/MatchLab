@@ -6,6 +6,7 @@ import csv
 import json
 import re
 import subprocess
+import webbrowser
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -75,6 +76,7 @@ def make_handler(binary):
             self.send_response(200)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(payload)))
+            self.send_header("Cache-Control", "no-store")
             self.end_headers()
             self.wfile.write(payload)
 
@@ -201,6 +203,7 @@ def main():
     server = ThreadingHTTPServer((args.host, args.port), make_handler(args.binary.resolve()))
     print(f"MatchLab hazır: http://{args.host}:{args.port}")
     print("Durdurmak için Ctrl+C kullanın.")
+    webbrowser.open(f"http://{args.host}:{args.port}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
