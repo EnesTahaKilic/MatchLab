@@ -13,6 +13,7 @@ teams, and calculating league standings.
 - Time-aware expected-goals baseline with shrinkage toward league averages
 - Independent Poisson outcome probabilities and likely scorelines
 - Chronological backtest with log loss and Brier score against a league baseline
+- Local Turkish web interface for maintaining fixtures and viewing predictions
 
 ## Technologies
 
@@ -130,13 +131,12 @@ result, not a guaranteed outcome.
     on its final 20% in kickoff order. The evaluator uses only results available
     strictly before each kickoff and compares the team model with a league
     goal-average baseline. It reports log loss and multiclass Brier score.
+14. **Prediction website** — a local Turkish interface saves upcoming fixtures,
+    calls the C++ prediction executable, and shows 1X2 probabilities, expected
+    goals, likely scores, data cutoff, and backtest results.
 
 ### Upcoming sessions
 
-14. **Prediction website** — build a web interface for selecting upcoming
-    matches and displaying home/draw/away probabilities, expected goals,
-    likely scorelines, the data cutoff, and backtesting results. The first
-    version reads a maintained local fixture file.
 15. **External data API** — investigate provider terms and data shape, then add
     an optional importer for upcoming fixtures and current results.
 
@@ -193,6 +193,30 @@ It calculates score probabilities over a range that covers the expected-goal
 rate plus a wide tail, then sums those scores into home-win, draw, and away-win
 probabilities. It also returns the most likely individual scorelines.
 
+## Local prediction website
+
+Build the C++ programs and start the local site from the project root:
+
+```sh
+cmake --build build
+python3 scripts/serve_matchlab.py
+```
+
+Open `http://127.0.0.1:8000`. Choose teams from the historical season, enter a
+future kickoff in Türkiye time, and add the fixture. Fixtures are saved in
+`data/fixtures.csv`; selecting one shows expected goals, 1X2 probabilities,
+likely scorelines, the prediction cutoff, and the season backtest metrics.
+Delete a fixture from its row when it is no longer needed. Stop the server with
+Ctrl+C. The web server uses only Python's standard library and stays bound to
+localhost by default. Prediction calculations run through the C++17 model.
+
+The current interface uses the 2024/25 Premier League results as its entire
+history. It is a usable local prototype for entering fixtures and exploring
+model output; team rosters and historical performance are not refreshed, so
+predictions for current seasons should be treated as a software demonstration,
+not current betting or sports advice. The external data API session is still
+needed for current teams and automatically updated fixtures/results.
+
 ## Architecture
 
 ```mermaid
@@ -209,6 +233,12 @@ flowchart LR
     Output --> Evaluation[Chronological evaluator]
     Evaluation --> Metrics[Log loss and Brier score]
     Baseline[League-average reference] --> Evaluation
+    Fixtures[Local fixtures CSV] --> Web[Python localhost server]
+    Web --> PredictCLI[C++ prediction executable]
+    Reader --> PredictCLI
+    PredictCLI --> Goals
+    PredictCLI --> Poisson
+    Output --> Web
 ```
 
 ## Goals

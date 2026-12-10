@@ -24,6 +24,9 @@ target_include_directories(matchlab_core PUBLIC include)
 add_executable(matchlab_evaluate apps/evaluate_main.cpp)
 target_link_libraries(matchlab_evaluate PRIVATE matchlab_core)
 
+add_executable(matchlab_predict apps/predict_main.cpp)
+target_link_libraries(matchlab_predict PRIVATE matchlab_core)
+
 include(CTest)
 
 if(BUILD_TESTING)
@@ -33,4 +36,12 @@ if(BUILD_TESTING)
         MATCHLAB_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
     )
     add_test(NAME matchlab_tests COMMAND matchlab_tests)
+    add_test(NAME matchlab_predict_smoke
+        COMMAND matchlab_predict
+            "${CMAKE_CURRENT_SOURCE_DIR}/data/epl_2024-25.csv"
+            "Arsenal FC" "Liverpool FC" 1790000000
+    )
+    set_tests_properties(matchlab_predict_smoke PROPERTIES
+        PASS_REGULAR_EXPRESSION "expected_goals"
+    )
 endif()

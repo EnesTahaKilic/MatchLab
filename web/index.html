@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071a17">
+  <title>MatchLab | Maç tahminleri</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="MatchLab ana sayfa">
+        <span class="brand-mark">M</span><span>match<span class="brand-accent">lab</span></span>
+      </a>
+      <div class="topbar-note"><span class="live-dot"></span> YEREL ANALİZ ORTAMI</div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">FUTBOLU VERİYLE OKU</p>
+          <h1>Maçın olasılıklarını<br><em>keşfet.</em></h1>
+          <p class="hero-text">Geçmiş performans ve Poisson modeliyle maç öncesi gol beklentilerini, sonuç olasılıklarını ve olası skorları incele.</p>
+        </div>
+        <div class="hero-orb" aria-hidden="true"><div class="orb-ring"></div><div class="orb-ball">⚽</div><span class="orb-label">DATA<br>DRIVEN</span></div>
+      </section>
+
+      <section class="workspace">
+        <aside class="panel fixture-panel">
+          <div class="panel-heading">
+            <div><p class="eyebrow">MAÇ MERKEZİ</p><h2>Fikstür seç</h2></div>
+            <span class="fixture-count" id="fixture-count">0 maç</span>
+          </div>
+          <form id="fixture-form" class="fixture-form">
+            <label>Ev sahibi<select id="home-team" required></select></label>
+            <div class="versus">VS</div>
+            <label>Deplasman<select id="away-team" required></select></label>
+            <label>Başlama zamanı <span class="field-hint">Türkiye saati</span><input id="kickoff" type="datetime-local" required></label>
+            <button class="button button-primary" type="submit"><span>＋</span> Fikstüre ekle</button>
+          </form>
+          <div class="divider"></div>
+          <div class="fixture-list-heading"><span>KAYITLI MAÇLAR</span><button id="refresh-fixtures" class="icon-button" aria-label="Fikstürü yenile" title="Yenile">↻</button></div>
+          <div id="fixture-list" class="fixture-list"><div class="empty-state">Fikstür yükleniyor…</div></div>
+        </aside>
+
+        <section class="panel prediction-panel" aria-live="polite">
+          <div id="placeholder" class="prediction-placeholder">
+            <div class="placeholder-icon">↗</div>
+            <p class="eyebrow">MAÇ ANALİZİ</p>
+            <h2>Bir maç seçerek başla</h2>
+            <p>Soldaki listeden bir fikstür seç. Model, yalnızca maç başlangıcından önce erişilebilir sonuçları kullanır.</p>
+          </div>
+          <div id="prediction" class="prediction-content hidden">
+            <div class="prediction-heading">
+              <div><p class="eyebrow">MODEL TAHMİNİ</p><h2 id="match-title">—</h2><p id="match-date" class="muted">—</p></div>
+              <div class="model-chip"><span></span> POISSON MODELİ</div>
+            </div>
+            <div class="probability-section">
+              <div class="section-title"><span>MAÇ SONUCU OLASILIKLARI</span><span class="small-label">1X2</span></div>
+              <div class="probability-cards">
+                <div class="prob-card"><span class="prob-label">1 <small>EV SAHİBİ</small></span><strong id="home-prob">—</strong></div>
+                <div class="prob-card draw-card"><span class="prob-label">X <small>BERABERLİK</small></span><strong id="draw-prob">—</strong></div>
+                <div class="prob-card"><span class="prob-label">2 <small>DEPLASMAN</small></span><strong id="away-prob">—</strong></div>
+              </div>
+              <div class="probability-bar"><span id="bar-home"></span><span id="bar-draw"></span><span id="bar-away"></span></div>
+            </div>
+            <div class="expected-section">
+              <div class="section-title"><span>BEKLENEN GOLLER</span><span class="small-label">xG</span></div>
+              <div class="xg-row"><div class="xg-team"><span id="xg-home-name">Ev sahibi</span><strong id="xg-home">—</strong></div><div class="xg-separator">:</div><div class="xg-team away-xg"><strong id="xg-away">—</strong><span id="xg-away-name">Deplasman</span></div></div>
+            </div>
+            <div class="scoreline-section">
+              <div class="section-title"><span>EN OLASI SKORLAR</span><span class="small-label">MODEL DAĞILIMI</span></div>
+              <div id="scorelines" class="scoreline-list"></div>
+            </div>
+            <div class="cutoff-note"><span class="cutoff-icon">◷</span><div><strong>Veri kesim zamanı</strong><p id="cutoff-text">—</p><small>Bu saatten sonra bilinen sonuçlar tahmine dahil edilmez.</small></div></div>
+          </div>
+        </section>
+      </section>
+
+      <section class="panel evaluation-panel">
+        <div class="evaluation-intro"><p class="eyebrow">GEÇMİŞ TEST SONUCU</p><h2>Model geçmişte nasıl performans gösterdi?</h2><p>2024/25 Premier League sezonunun kronolojik son %20'sinde, lig ortalaması referansıyla karşılaştırma.</p></div>
+        <div id="metrics" class="metrics-grid"><div class="metric"><span>TEST MAÇI</span><strong>—</strong></div><div class="metric"><span>LOG LOSS</span><strong>—</strong></div><div class="metric"><span>BRIER SKORU</span><strong>—</strong></div></div>
+        <p class="evaluation-footnote">Düşük skor daha iyidir. Tek sezon ve tahmini sonuç erişim zamanları genel başarı garantisi vermez.</p>
+      </section>
+    </main>
+
+    <footer><span>MatchLab <span class="brand-accent">/</span> C++17 model çekirdeği</span><span>Veri: Premier League 2024/25 · Yerel prototip</span></footer>
+  </div>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="/app.js" defer></script>
+</body>
+</html>
