@@ -3,6 +3,7 @@
 #include "CsvMatchReader.h"
 #include "GoalExpectationModel.h"
 #include "PoissonOutcomeModel.h"
+#include "ChronologicalEvaluator.h"
 
 #include <sstream>
 #include <stdexcept>
@@ -202,6 +203,31 @@ void csvReaderLoadsRepositorySampleFile() {
     require(matches[0].getHomeTeam() == "River Plate", "Sample CSV should retain team names");
     require(matches[1].getHomeGoals() == 0 && matches[1].getAwayGoals() == 0,
             "Sample CSV should retain a drawn result");
+}
+
+void fullSeasonDatasetCanBeEvaluatedChronologically() {
+    const std::string path = std::string(MATCHLAB_SOURCE_DIR) + "/data/epl_2024-25.csv";
+    std::ifstream csv(path);
+    require(static_cast<bool>(csv), "Full season CSV should be available");
+    const auto matches = CsvMatchReader::read(csv);
+    require(matches.size() == 380, "Full season CSV should contain all 380 matches");
+    for (const Match& match : matches) {
+        require(match.getKickoffTime() > 0, "Full season should include kickoff timestamps");
+        require(match.getResultAvailableTime() > match.getKickoffTime(),
+                "Proxy result availability must follow kickoff");
+    }
+
+    const ChronologicalEvaluation evaluation = ChronologicalEvaluator::evaluate(matches);
+    require(evaluation.trainingCandidates == 304 && evaluation.testCandidates == 76,
+            "Default evaluation should reserve the final 20 percent chronologically");
+    require(evaluation.poissonModel.evaluatedMatches == 76 &&
+                evaluation.leagueAverageBaseline.evaluatedMatches == 76,
+            "Both models should be scored on the same 76 holdout matches");
+    require(std::isfinite(evaluation.poissonModel.logLoss) &&
+                std::isfinite(evaluation.poissonModel.brierScore) &&
+                std::isfinite(evaluation.leagueAverageBaseline.logLoss) &&
+                std::isfinite(evaluation.leagueAverageBaseline.brierScore),
+            "Evaluation metrics should be finite");
 }
 
 void leagueImportsMatchesAndPreservesTimestamps() {
@@ -543,6 +569,7 @@ int main() {
     csvReaderRejectsMalformedQuotes();
     csvReaderRejectsMalformedInput();
     csvReaderLoadsRepositorySampleFile();
+    fullSeasonDatasetCanBeEvaluatedChronologically();
     leagueImportsMatchesAndPreservesTimestamps();
     leagueMatchImportIsAtomicOnUnknownTeam();
     standingsUseOnlyResultsAvailableByTimestamp();

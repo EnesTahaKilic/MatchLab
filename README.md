@@ -11,6 +11,8 @@ teams, and calculating league standings.
 - Automated tests for standings and invalid match handling
 - CSV import for completed match results
 - Time-aware expected-goals baseline with shrinkage toward league averages
+- Independent Poisson outcome probabilities and likely scorelines
+- Chronological backtest with log loss and Brier score against a league baseline
 
 ## Technologies
 
@@ -49,7 +51,8 @@ name is written twice, for example `"The ""Reds"""`. Each non-empty data row
 must contain exactly six fields. Invalid headers, scores, timestamps, and
 malformed quoted fields cause `std::invalid_argument`, and no partial vector
 is returned.
-Historical analysis, prediction models, and model evaluation remain planned.
+Historical analysis, prediction models, and an initial chronological evaluation
+are implemented.
 
 An example input file is available at `data/matches.csv`. The reader returns
 `std::vector<Match>` and does not add records to a league automatically. For
@@ -123,11 +126,13 @@ result, not a guaranteed outcome.
     available by the prediction timestamp.
 12. **Outcome probabilities** — independent Poisson goal distributions produce
     home-win, draw, away-win, and most-likely-scoreline probabilities.
+13. **Chronological evaluation** — the full 380-match 2024/25 season is tested
+    on its final 20% in kickoff order. The evaluator uses only results available
+    strictly before each kickoff and compares the team model with a league
+    goal-average baseline. It reports log loss and multiclass Brier score.
 
 ### Upcoming sessions
 
-13. **Chronological evaluation** — split historical matches by time and report
-    log loss and Brier score against a simple baseline.
 14. **Prediction website** — build a web interface for selecting upcoming
     matches and displaying home/draw/away probabilities, expected goals,
     likely scorelines, the data cutoff, and backtesting results. The first
@@ -139,19 +144,49 @@ At the start of a session, review the day's goal and concepts. At the end, run
 the tests, summarize the design decisions, and commit a few related completed
 sessions together when they form a coherent change.
 
-The real historical sample in `data/epl_2024-25_sample.csv` comes from
+The full historical season in `data/epl_2024-25.csv` and its source snapshot in
+`data/source/openfootball_epl_2024-25.json` come from
 [OpenFootball's Premier League 2024/25 data](https://github.com/openfootball/football.json/blob/master/2024-25/en.1.json),
 dedicated to the public domain under [CC0-1.0](https://github.com/openfootball/football.json/blob/master/LICENSE.md).
-The source gives local kickoff date and time but no result publication time, so
-the sample keeps `result_available_time` at `0`. Time-filtered analytics omit
-those rows until a reliable availability time is supplied.
+Regenerate the CSV with `python3 scripts/prepare_openfootball_dataset.py`.
+Kickoff date and time are converted from Europe/London to Unix seconds. The
+source does not provide result publication timestamps, so this dataset uses a
+conservative proxy: the next Europe/London local midnight after each match
+date. This excludes every result from the same local calendar day as a target
+fixture. The timestamp is inferred, not observed, so the backtest is a useful
+leakage-aware first check but cannot reproduce the exact historical moment each
+result became public. The smaller `data/epl_2024-25_sample.csv` intentionally
+retains `0` for unknown availability and is excluded from time-aware analysis.
+
+Run the evaluator from the project root with:
+
+```sh
+./build/matchlab_evaluate
+```
+
+It sorts fixtures by kickoff, reserves the final 20% as a chronological test
+period, and evaluates each fixture using an expanding history of results
+available strictly before kickoff. Log loss rewards probability assigned to
+the actual outcome; the multiclass Brier score averages squared probability
+errors across home win, draw, and away win. Lower is better for both. The
+baseline applies the same Poisson calculation to league-wide home and away goal
+averages available at that kickoff. On this season, the first run produced:
+
+| Model | Test matches | Log loss | Brier score |
+| --- | ---: | ---: | ---: |
+| Team-specific Poisson | 76 | 1.0109 | 0.6071 |
+| League-average baseline | 76 | 1.0764 | 0.6526 |
+
+These are results from one season and one holdout period using proxy availability
+times. They do not establish future accuracy; repeat evaluation across seasons
+and calibration checks are still needed.
 
 The baseline predicts expected goals by multiplying the league's home or away
 goal average by the relevant team attack and opponent defense strengths. Each
 strength blends team rates with five league-average matches, which keeps small
 samples closer to the league baseline. The sample dataset's unknown result
-availability means the model tests use explicitly timed fixture data until
-reliable result availability is available for the historical season.
+availability remains useful for parser examples, while the full season's
+documented availability proxy supports the first chronological evaluation.
 
 The outcome model treats home and away goals as independent Poisson variables.
 It calculates score probabilities over a range that covers the expected-goal
@@ -171,7 +206,9 @@ flowchart LR
     Goals --> Expected[Home and away expected goals]
     Expected --> Poisson[PoissonOutcomeModel]
     Poisson --> Output[Outcome probabilities and likely scorelines]
-    Output --> Evaluation[Chronological evaluation]
+    Output --> Evaluation[Chronological evaluator]
+    Evaluation --> Metrics[Log loss and Brier score]
+    Baseline[League-average reference] --> Evaluation
 ```
 
 ## Goals

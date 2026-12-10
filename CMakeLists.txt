@@ -16,9 +16,13 @@ add_library(matchlab_core
     src/CsvMatchReader.cpp
     src/GoalExpectationModel.cpp
     src/PoissonOutcomeModel.cpp
+    src/ChronologicalEvaluator.cpp
 )
 
 target_include_directories(matchlab_core PUBLIC include)
+
+add_executable(matchlab_evaluate apps/evaluate_main.cpp)
+target_link_libraries(matchlab_evaluate PRIVATE matchlab_core)
 
 include(CTest)
 
