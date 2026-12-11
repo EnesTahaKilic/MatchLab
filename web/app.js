@@ -148,6 +148,22 @@ $('#fixture-form').addEventListener('submit', async (event) => {
 
 $('#refresh-fixtures').addEventListener('click', () => loadFixtures().catch((error) => toast(error.message, true)));
 
+$('#import-live').addEventListener('click', async () => {
+  const button = $('#import-live');
+  button.disabled = true;
+  button.textContent = 'Fikstürler alınıyor…';
+  try {
+    const result = await api('/api/live-fixtures');
+    await loadFixtures();
+    toast(`${result.imported} fikstür eklendi; eski sezon verisinde olmayan ${result.skipped_unknown_teams} takım eşleşmesi atlandı.`);
+  } catch (error) {
+    toast(error.message, true);
+  } finally {
+    button.disabled = false;
+    button.textContent = '↻ Güncel fikstürleri internetten getir';
+  }
+});
+
 async function init() {
   try {
     const [teams] = await Promise.all([api('/api/teams'), loadFixtures(), loadMetrics()]);

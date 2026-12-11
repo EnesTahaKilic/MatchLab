@@ -214,8 +214,21 @@ The current interface uses the 2024/25 Premier League results as its entire
 history. It is a usable local prototype for entering fixtures and exploring
 model output; team rosters and historical performance are not refreshed, so
 predictions for current seasons should be treated as a software demonstration,
-not current betting or sports advice. The external data API session is still
-needed for current teams and automatically updated fixtures/results.
+not current betting or sports advice.
+
+### Import current Premier League fixtures
+
+The “Güncel fikstürleri internetten getir” button downloads the current season's
+JSON from [OpenFootball](https://github.com/openfootball/football.json), a
+public-domain CC0 dataset. It needs no account or API key. The importer reads
+scheduled matches for the next 28 days, converts kickoff times from
+Europe/London to Unix seconds, preserves existing local fixtures, and adds only
+new matches. The source is community maintained, so its updates may lag schedule
+changes.
+
+It skips teams absent from the 2024/25 training data because the model cannot
+yet estimate them. A current fixture list does not make the predictions current:
+MatchLab still needs recent match results for newly promoted/current teams.
 
 ## Architecture
 

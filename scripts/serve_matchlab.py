@@ -6,8 +6,10 @@ import csv
 import json
 import re
 import subprocess
+import urllib.error
+import urllib.request
 import webbrowser
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -19,6 +21,7 @@ HISTORY = ROOT / "data/epl_2024-25.csv"
 FIXTURES = ROOT / "data/fixtures.csv"
 WEB = ROOT / "web"
 TURKEY = ZoneInfo("Europe/Istanbul")
+LONDON = ZoneInfo("Europe/London")
 FIXTURE_FIELDS = ["home_team", "away_team", "kickoff_time"]
 
 
@@ -96,6 +99,8 @@ def make_handler(binary):
                 return self.predict(parse_qs(parsed.query).get("id", [""])[0])
             if parsed.path == "/api/metrics":
                 return self.metrics()
+            if parsed.path == "/api/live-fixtures":
+                return self.import_live_fixtures()
             return self.send_json({"error": "Sayfa bulunamadı."}, 404)
 
         def do_POST(self):
@@ -186,6 +191,79 @@ def make_handler(binary):
                 })
             except (subprocess.CalledProcessError, subprocess.TimeoutExpired, ValueError) as error:
                 return self.send_json({"error": str(error)}, 500)
+
+        def import_live_fixtures(self):
+            today = datetime.now(TURKEY).date()
+            season_start = today.year if today.month >= 7 else today.year - 1
+            season = f"{season_start}-{str(season_start + 1)[-2:]}"
+            source_url = (
+                "https://raw.githubusercontent.com/openfootball/football.json/"
+                f"master/{season}/en.1.json"
+            )
+            request = urllib.request.Request(
+                source_url,
+                headers={"User-Agent": "MatchLab/1.0"},
+            )
+            try:
+                with urllib.request.urlopen(request, timeout=15) as response:
+                    payload = json.loads(response.read().decode("utf-8"))
+                _, known_teams = load_history()
+                known = {name.casefold(): name for name in known_teams}
+                fixtures = [
+                    {key: row[key] for key in FIXTURE_FIELDS}
+                    for row in load_fixtures()
+                ]
+                existing = {
+                    (
+                        row["home_team"], row["away_team"],
+                        datetime.fromtimestamp(int(row["kickoff_time"]), LONDON).date(),
+                    )
+                    for row in fixtures
+                }
+                imported = 0
+                skipped = 0
+                for match in payload.get("matches", []):
+                    match_date = datetime.strptime(match["date"], "%Y-%m-%d").date()
+                    if match_date < today or match_date > today + timedelta(days=28):
+                        continue
+                    # OpenFootball omits score for fixtures not yet completed.
+                    if match.get("score", {}).get("ft") is not None:
+                        continue
+                    home = known.get(match.get("team1", "").casefold())
+                    away = known.get(match.get("team2", "").casefold())
+                    if not home or not away:
+                        skipped += 1
+                        continue
+                    hour, minute = (int(part) for part in match["time"].split(":"))
+                    local_kickoff = datetime(
+                        match_date.year, match_date.month, match_date.day,
+                        hour, minute, tzinfo=LONDON,
+                    )
+                    kickoff = int(local_kickoff.timestamp())
+                    match_day = local_kickoff.date()
+                    fixture_key = (home, away, match_day)
+                    if fixture_key not in existing:
+                        fixtures.append({
+                            "home_team": home,
+                            "away_team": away,
+                            "kickoff_time": kickoff,
+                        })
+                        existing.add(fixture_key)
+                        imported += 1
+                if imported:
+                    save_fixtures(fixtures)
+                return self.send_json({
+                    "imported": imported,
+                    "skipped_unknown_teams": skipped,
+                    "window_days": 28,
+                    "source": "OpenFootball",
+                })
+            except urllib.error.HTTPError as error:
+                return self.send_json({
+                    "error": f"OpenFootball veri dosyasına ulaşılamadı (HTTP {error.code})."
+                }, 502)
+            except (urllib.error.URLError, TimeoutError, KeyError, ValueError) as error:
+                return self.send_json({"error": f"Fikstür servisine ulaşılamadı: {error}"}, 502)
 
     return MatchLabHandler
 
